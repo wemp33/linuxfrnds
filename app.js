@@ -1,6 +1,22 @@
 (() => {
   "use strict";
 
+  // Remove only the unwanted attribution query parameter from the address bar.
+  // Keep any unrelated query parameters and the page hash intact.
+  try {
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get("utm_source") === "chatgpt.com") {
+      currentUrl.searchParams.delete("utm_source");
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        currentUrl.pathname + currentUrl.search + currentUrl.hash
+      );
+    }
+  } catch (error) {
+    // URL cleanup must never prevent the board from initializing.
+  }
+
   const form = document.getElementById("lookupForm");
   const input = document.getElementById("queryInput");
   const pasteButton = document.getElementById("pasteButton");
@@ -355,6 +371,7 @@
       const response = await fetch(apiUrl + "/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        referrerPolicy: "no-referrer",
         body: JSON.stringify({ mode, text })
       });
 
