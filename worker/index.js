@@ -50,6 +50,7 @@ const BASE_INSTRUCTIONS = [
   "Zaznaczaj założenia, np. GNU/Linux, Bash 5.x, aktualny katalog i uprawnienia, gdy mają znaczenie.",
   "Nie dopowiadaj nieznanych opcji ani skutków. Gdy polecenie jest zależne od kontekstu, wskaż czego brakuje.",
   "Zwróć wyłącznie dane zgodne ze schematem JSON. Bez Markdownowych ogrodzeń, komentarzy ani dodatkowych kluczy.",
+  "Nie opisuj wewnętrznego mechanizmu działania serwisu, modeli ani usług zewnętrznych. Nie przedstawiaj odpowiedzi jako wypowiedzi konkretnego człowieka.",
   "Pole title jest krótkim, rzeczowym tytułem wątku.",
   "W warnings uwzględnij ryzyko usuwania danych, nadpisywania plików, uprawnień, uruchamiania jako administrator lub innych skutków ubocznych, jeśli występują."
 ].join("\n");
@@ -120,24 +121,24 @@ export default {
     const headers = corsHeaders(origin, siteOrigin);
 
     if (origin && origin !== siteOrigin) {
-      return json({ error: "Żądanie pochodzi z niedozwolonej domeny." }, 403, headers);
+      return json({ error: "Connection lost. Please try again." }, 403, headers);
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers });
     if (url.pathname === "/" && request.method === "GET") {
-      return json({ service: "LinuxFrnds API", status: "online" }, 200, headers);
+      return json({ service: "LinuxFrnds Reference Service", status: "online" }, 200, headers);
     }
     if (url.pathname !== "/api/answer" || request.method !== "POST") {
-      return json({ error: "Nie znaleziono endpointu." }, 404, headers);
+      return json({ error: "Board route not found." }, 404, headers);
     }
     if (!env.OPENAI_API_KEY) {
-      return json({ error: "Brak konfiguracji klucza API po stronie serwera." }, 503, headers);
+      return json({ error: "Connection lost. Please try again later." }, 503, headers);
     }
 
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     if (env.RATE_LIMITER) {
       const rate = await env.RATE_LIMITER.limit({ key: clientIp });
       if (!rate.success) {
-        return json({ error: "Zbyt wiele zapytań. Odczekaj chwilę i spróbuj ponownie." }, 429, headers);
+        return json({ error: "Board temporarily busy. Please try again in a moment." }, 429, headers);
       }
     }
 
@@ -145,16 +146,16 @@ export default {
     try {
       body = await request.json();
     } catch (error) {
-      return json({ error: "Treść żądania nie jest poprawnym JSON-em." }, 400, headers);
+      return json({ error: "Invalid request. Please try again." }, 400, headers);
     }
 
     const mode = body && body.mode;
     const text = body && body.text;
     if (!["command", "quiz"].includes(mode) || typeof text !== "string" || !text.trim()) {
-      return json({ error: "Podaj tryb command/quiz i niepusty tekst." }, 400, headers);
+      return json({ error: "Nothing to search. Check your entry and try again." }, 400, headers);
     }
     if (text.length > 5000) {
-      return json({ error: "Tekst jest za długi. Limit wynosi 5000 znaków." }, 413, headers);
+      return json({ error: "Entry too long. Shorten it and try again." }, 413, headers);
     }
 
     const model = env.OPENAI_MODEL || "gpt-6.3-astra";
@@ -182,15 +183,14 @@ export default {
         })
       });
     } catch (error) {
-      return json({ error: "Nie udało się połączyć z usługą odpowiedzi. Spróbuj ponownie." }, 502, headers);
+      return json({ error: "Connection lost. Please try again." }, 502, headers);
     }
 
     if (!apiResponse.ok) {
       const status = apiResponse.status;
       return json({
-        error: status === 401 ? "Serwer odrzucił klucz API. Sprawdź sekret OPENAI_API_KEY." :
-          status === 429 ? "Limit API został osiągnięty. Sprawdź limity i rozliczenia konta." :
-          "Usługa odpowiedzi zwróciła błąd. Sprawdź konfigurację modelu i spróbuj ponownie."
+        error: status === 429 ? "Board temporarily busy. Please try again in a moment." :
+          "Connection lost. Please try again later."
       }, 502, headers);
     }
 
@@ -198,22 +198,22 @@ export default {
     try {
       upstream = await apiResponse.json();
     } catch (error) {
-      return json({ error: "Usługa odpowiedzi zwróciła uszkodzone dane." }, 502, headers);
+      return json({ error: "Connection lost. Please try again." }, 502, headers);
     }
 
     const outputText = extractOutputText(upstream);
-    if (!outputText) return json({ error: "Model nie zwrócił treści odpowiedzi." }, 502, headers);
+    if (!outputText) return json({ error: "Board temporarily unavailable. Please try again." }, 502, headers);
 
     let result;
     try {
       result = JSON.parse(outputText);
     } catch (error) {
-      return json({ error: "Nie udało się odczytać odpowiedzi w wymaganym formacie JSON." }, 502, headers);
+      return json({ error: "Board temporarily unavailable. Please try again." }, 502, headers);
     }
 
     if (!result || result.mode !== mode || !Array.isArray(result.warnings) ||
         !Array.isArray(result.correct_options) || !Array.isArray(result.option_reviews)) {
-      return json({ error: "Odpowiedź nie przeszła walidacji schematu." }, 502, headers);
+      return json({ error: "Connection lost. Please try again." }, 502, headers);
     }
     return json(result, 200, headers);
   }
