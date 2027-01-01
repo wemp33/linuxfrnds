@@ -71,6 +71,7 @@ function instructionsFor(mode) {
       "Nie wymyślaj wyniku, którego nie można ustalić bez zawartości plików, stanu systemu lub konfiguracji. Oddziel pewne skutki od zależnych od środowiska.",
       "W steps podaj uporządkowany przebieg krok po kroku oraz szczegóły argumentów, których nie dało się naturalnie wpleść w explanation. Nie ograniczaj się do ogólników.",
       "Długość explanation dostosuj do złożoności polecenia: dla prostego polecenia wystarczy pełny, konkretny akapit; dla potoków, skryptów i poleceń z wieloma operatorami użyj kilku akapitów lub listy logicznych etapów. Nie skracaj istotnych szczegółów tylko po to, aby odpowiedź była krótka.",
+      "Explanation musi być samodzielna i wyczerpująca — nie odsyłaj do innych komentarzy ani nie używaj sformułowań typu 'jak wyżej'. Nie pomijaj żadnego argumentu, etapu ani operatora obecnego w wejściu. Nie powtarzaj jedynie summary: rozwiń je w praktyczny przebieg wykonania.",
       "W examples podaj maksymalnie 3 małe warianty lub bezpieczne przykłady; command zawiera kod, comment jego skutek. Nie dodawaj przykładów, jeśli mogłyby zaciemnić analizę.",
       "correct_options i option_reviews pozostaw pustymi tablicami.",
       "Jeżeli wejście nie jest komendą albo jest zbyt niejasne, napisz to jasno i wskaż, jakiego fragmentu lub kontekstu brakuje."
@@ -208,7 +209,7 @@ export default {
           model: model,
           instructions: instructionsFor(mode),
           input: "Tryb: " + mode + "\n\nTreść użytkownika:\n" + text.trim(),
-          max_output_tokens: 2200,
+          max_output_tokens: 3000,
           text: {
             format: {
               type: "json_schema",
