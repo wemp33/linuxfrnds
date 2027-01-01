@@ -105,6 +105,20 @@
     "W razie rozbieżności sprawdź dokładne brzmienie pytania i definicje używane na zajęciach."
   ];
 
+  const PRE_COMMENT_INTROS = [
+    "Wątek zebrano w archiwum referencyjnym. Poniższe wpisy porządkują kontekst, terminologię i informacje uzupełniające związane z bieżącym zagadnieniem.",
+    "Ten wpis stanowi część indeksu notatek systemowych. Materiał podzielono na krótkie sekcje, aby ułatwić przegląd informacji i późniejsze odszukanie szczegółów.",
+    "Archiwum grupuje zagadnienia według obszaru systemu, składni i typowych zastosowań. Zakres poszczególnych sekcji może zależeć od dystrybucji i wersji narzędzi.",
+    "Poniższy zapis został dodany do działu notatek technicznych. Warto zwrócić uwagę na kontekst wykonania, ponieważ niektóre zachowania zależą od konfiguracji środowiska.",
+    "Indeks zawiera materiał pomocniczy dotyczący powłoki i narzędzi systemowych. Poszczególne sekcje pełnią funkcję archiwalnych odsyłaczy i uzupełnień."
+  ];
+  const MAIN_POST_PREVIEWS = [
+    "Zbiorczy wpis referencyjny · kontekst, działanie i notatki uzupełniające",
+    "Indeks techniczny · uporządkowany zapis zagadnienia i powiązanych informacji",
+    "Archiwalna notatka systemowa · wpis główny wraz z komentarzami",
+    "Dokumentacja robocza · opis zagadnienia i informacje kontekstowe"
+  ];
+
   let quizMode = false;
   let quizText = "";
   let pasted = false;
@@ -186,7 +200,12 @@
     const details = node("details", "archive-post" + (main ? " main-reference-post" : ""));
     const summary = document.createElement("summary");
     summary.appendChild(node("span", "archive-index", String(index).padStart(2, "0")));
-    summary.appendChild(node("span", "archive-title", title));
+
+    const identity = node("span", "archive-identity");
+    identity.appendChild(node("span", "archive-title", title));
+    const teaser = main ? pick(MAIN_POST_PREVIEWS) : String(text || "");
+    identity.appendChild(node("span", "archive-preview", teaser));
+    summary.appendChild(identity);
     summary.appendChild(node("span", "archive-tag", main ? "REFERENCE NOTE" : "ARCHIVE NOTE"));
     details.appendChild(summary);
 
@@ -209,13 +228,21 @@
     return reply;
   }
 
-  function appendArchivePosts(data, mode) {
+  function appendArchivePosts(data, mode, queryText) {
     const notes = shuffle(ARCHIVE_NOTES);
     const entries = [];
     notes.slice(0, 2).forEach(note => entries.push(note));
 
     const mainTitle = pick(MAIN_POST_TITLES);
     const mainPost = makeArchivePost(3, mainTitle, "", true);
+
+    appendParagraph(mainPost.body, pick(PRE_COMMENT_INTROS), "main-post-intro");
+    appendParagraph(
+      mainPost.body,
+      "Sekcje archiwum mogą zawierać odnośniki do pojęć, konwencji zapisu i typowych zachowań narzędzi. Wpisy pomocnicze nie zastępują dokumentacji konkretnego systemu.",
+      "main-post-intro secondary"
+    );
+
     const replies = node("div", "reference-replies");
 
     if (mode === "command") {
@@ -223,8 +250,22 @@
         appendParagraph(body, pick(COMMAND_CONTEXTS));
       }));
 
-      replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
+      replies.appendChild(makeReply(2, "Opis polecenia i przebiegu działania", body => {
+        const commandBlock = node("div", "reply-command-code");
+        commandBlock.appendChild(node("span", "reply-command-label", "ANALIZOWANE POLECENIE"));
+        commandBlock.appendChild(node("code", "", queryText || "(brak treści polecenia)"));
+        body.appendChild(commandBlock);
+
+        appendHeading(body, "W skrócie");
         appendParagraph(body, data.summary || "Nie otrzymano krótkiego podsumowania polecenia.");
+
+        appendHeading(body, "Co dokładnie się wydarzy");
+        appendParagraph(body, data.explanation || "Brak szczegółowego opisu działania. Sprawdź założenia i składnię polecenia.");
+
+        if (Array.isArray(data.steps) && data.steps.length) {
+          appendHeading(body, "Przebieg krok po kroku");
+          appendStringList(body, data.steps);
+        }
       }));
 
       replies.appendChild(makeReply(3, pick(COMMAND_DETAIL_LABELS), body => {
@@ -314,9 +355,9 @@
     });
   }
 
-  function renderResult(data, mode) {
+  function renderResult(data, mode, queryText) {
     threadTitle.textContent = data.title || (mode === "quiz" ? "Question review" : "Shell reference");
-    appendArchivePosts(data, mode);
+    appendArchivePosts(data, mode, queryText);
     results.hidden = false;
   }
 
@@ -387,7 +428,7 @@
       }
 
       const data = validate(payload, mode);
-      renderResult(data, mode);
+      renderResult(data, mode, text);
       loadingState.hidden = true;
       results.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
