@@ -72,10 +72,10 @@
   ];
 
   const MAIN_POST_TITLES = [
-    "Notatka główna wątku",
-    "Uzupełnienie techniczne",
-    "Rejestr odpowiedzi",
-    "Wpis referencyjny"
+    "Główna notatka referencyjna",
+    "Analiza techniczna",
+    "Zapis referencyjny",
+    "Opis zagadnienia"
   ];
   const COMMAND_CONTEXTS = [
     "Interpretację polecenia należy odnosić do używanej powłoki, katalogu roboczego i uprawnień. Poniższe objaśnienie opisuje typowe zachowanie; komenda nie jest wykonywana przez tę stronę.",
@@ -213,7 +213,7 @@
     const teaser = main ? pick(MAIN_POST_PREVIEWS) : String(text || "");
     identity.appendChild(node("span", "archive-preview", teaser));
     summary.appendChild(identity);
-    summary.appendChild(node("span", "archive-tag", main ? "REFERENCE NOTE" : "ARCHIVE NOTE"));
+    summary.appendChild(node("span", "archive-tag", main ? "REFERENCE NOTE" : "REFERENCE NOTE"));
     details.appendChild(summary);
 
     const body = node("div", "archive-post-body");
@@ -225,7 +225,7 @@
   function makeReply(number, label, renderBody) {
     const reply = node("article", "reference-reply");
     const header = node("div", "reply-meta");
-    header.appendChild(node("span", "reply-number", "COMMENT " + String(number).padStart(2, "0")));
+    header.appendChild(node("span", "reply-number", "SECTION " + String(number).padStart(2, "0")));
     header.appendChild(node("span", "reply-label", label));
     reply.appendChild(header);
 
@@ -264,11 +264,11 @@
     const replies = node("div", "reference-replies");
 
     if (mode === "command") {
-      replies.appendChild(makeReply(1, pick(["Kontekst", "Uwagi wprowadzające", "Punkt wyjścia"]), body => {
+      replies.appendChild(makeReply(1, pick(["Kontekst", "Uwagi wprowadzające", "Zakres analizy"]), body => {
         appendParagraph(body, pick(COMMAND_CONTEXTS));
       }));
 
-      replies.appendChild(makeReply(2, "Opis polecenia i przebiegu działania", body => {
+      replies.appendChild(makeReply(2, "Opis komendy i przebiegu działania", body => {
         const commandBlock = node("div", "reply-command-code");
         commandBlock.appendChild(node("span", "reply-command-label", "ANALIZOWANE POLECENIE"));
         commandBlock.appendChild(node("code", "", queryText || "(brak treści polecenia)"));
@@ -325,7 +325,7 @@
       }));
 
       // The visible comments are archival context. The answer key is not printed.
-      replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
+      replies.appendChild(makeReply(2, "Opis techniczny", body => {
         const note = pick(ARCHIVE_NOTES);
         appendParagraph(body, note.text);
         appendParagraph(body, "Warto porównywać oznaczenia, nazwy i warunki z dokumentacją właściwą dla używanego systemu.");
