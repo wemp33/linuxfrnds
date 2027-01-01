@@ -267,8 +267,15 @@
       }));
 
       replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
-        if (correct.length) {
-          appendParagraph(body, correct[0] + (correct.length > 1 ? " — poprawne warianty: " + correct.join(", ") + "." : " — poprawny wariant: " + correct[0] + "."));
+        const uniqueCorrect = [...new Set(correct
+          .filter(value => typeof value === "string" && value.trim())
+          .map(value => value.trim()))];
+        if (uniqueCorrect.length) {
+          const multiplicityMarker = "·".repeat(uniqueCorrect.length);
+          const answerLabel = uniqueCorrect.length > 1
+            ? "poprawne warianty: " + uniqueCorrect.join(", ")
+            : "poprawny wariant: " + uniqueCorrect[0];
+          appendParagraph(body, multiplicityMarker + " " + answerLabel + ".");
         } else {
           appendParagraph(body, "Nie potwierdzono jednoznacznej odpowiedzi. Sprawdź kompletność treści zadania.");
         }
