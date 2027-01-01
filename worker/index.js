@@ -59,13 +59,21 @@ function instructionsFor(mode) {
   if (mode === "command") {
     return BASE_INSTRUCTIONS + [
       "TRYB COMMAND:",
-      "Użytkownik podał linię polecenia, fragment skryptu lub nazwę narzędzia.",
-      "W summary opisz w 1–2 zdaniach, co zrobi podana komenda.",
-      "W explanation opisz kolejność istotnych etapów: parsowanie powłoki, rozwinięcia, przekierowania, potoki i wywołanie programu — tylko te elementy, które rzeczywiście występują.",
-      "W steps podaj krótkie, konkretne szczegóły argumentów i opcji.",
-      "W examples podaj maksymalnie 3 małe warianty lub bezpieczne przykłady; command zawiera kod, comment jego skutek.",
+      "Użytkownik podał linię polecenia, kilka poleceń, fragment skryptu lub nazwę narzędzia.",
+      "W summary opisz w 1–2 zdaniach najważniejszy rezultat działania. To ma być zwięzły wstęp, nie zastępstwo pełnej analizy.",
+      "W explanation przygotuj wyczerpujący, samodzielny opis tego, co dokładnie wydarzy się po wykonaniu podanej treści. Opis ma wyjaśniać przebieg od początku do końca, w kolejności wykonania, tak aby czytelnik rozumiał nie tylko ogólny cel, ale konkretne skutki.",
+      "Jeżeli wejście zawiera kilka poleceń, rozpisz ich kolejność oraz zależności między nimi. Wyjaśnij operatory sterujące (np. ;, &&, ||, |, |&, nawiasy), warunki uruchomienia kolejnych części i wpływ kodu wyjścia, jeśli występują.",
+      "Omów rozwinięcia Basha przed uruchomieniem programu: zmienne, podstawienia poleceń, globy, cytowanie, dzielenie na słowa, podstawowe rozwinięcia nawiasowe i ewentualne rozwinięcia arytmetyczne — wyłącznie te, które rzeczywiście występują.",
+      "Omów każdy argument i opcję: co oznacza, do którego programu trafia i jak wpływa na jego zachowanie. Rozróżnij builtin powłoki, funkcję, alias i program zewnętrzny, jeśli to istotne.",
+      "Wyjaśnij wejście/wyjście, potoki, przekierowania, kolejność otwierania plików, dopisywanie lub nadpisywanie, deskryptory i stderr, jeśli występują.",
+      "Opisz, jakie pliki, katalogi, procesy, uprawnienia lub inne zasoby zostaną odczytane albo zmienione. Wyraźnie zaznacz usuwanie, zapis, nadpisanie, uprawnienia administratora, operacje rekurencyjne i inne skutki uboczne.",
+      "Gdy ma to znaczenie, opisz spodziewany wynik na ekranie, utworzone/zmienione pliki, kolejność komunikatów, możliwe błędy oraz zależność od katalogu roboczego, systemu, wersji narzędzia i uprawnień.",
+      "Nie wymyślaj wyniku, którego nie można ustalić bez zawartości plików, stanu systemu lub konfiguracji. Oddziel pewne skutki od zależnych od środowiska.",
+      "W steps podaj uporządkowany przebieg krok po kroku oraz szczegóły argumentów, których nie dało się naturalnie wpleść w explanation. Nie ograniczaj się do ogólników.",
+      "Długość explanation dostosuj do złożoności polecenia: dla prostego polecenia wystarczy pełny, konkretny akapit; dla potoków, skryptów i poleceń z wieloma operatorami użyj kilku akapitów lub listy logicznych etapów. Nie skracaj istotnych szczegółów tylko po to, aby odpowiedź była krótka.",
+      "W examples podaj maksymalnie 3 małe warianty lub bezpieczne przykłady; command zawiera kod, comment jego skutek. Nie dodawaj przykładów, jeśli mogłyby zaciemnić analizę.",
       "correct_options i option_reviews pozostaw pustymi tablicami.",
-      "Jeżeli wejście nie jest komendą albo jest zbyt niejasne, napisz to jasno i poproś o doprecyzowanie."
+      "Jeżeli wejście nie jest komendą albo jest zbyt niejasne, napisz to jasno i wskaż, jakiego fragmentu lub kontekstu brakuje."
     ].join("\n");
   }
   return BASE_INSTRUCTIONS + [
@@ -200,7 +208,7 @@ export default {
           model: model,
           instructions: instructionsFor(mode),
           input: "Tryb: " + mode + "\n\nTreść użytkownika:\n" + text.trim(),
-          max_output_tokens: 1200,
+          max_output_tokens: 2200,
           text: {
             format: {
               type: "json_schema",
