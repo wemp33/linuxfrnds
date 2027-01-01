@@ -371,7 +371,9 @@
       results.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       loadingState.hidden = true;
-      setStatus("Nie udało się pobrać notatki. Spróbuj ponownie.", "error");
+      console.error("[LinuxFrnds] Request failed:", error);
+      const detail = error && error.message ? error.message : String(error);
+      setStatus("Błąd połączenia: " + detail, "error");
     } finally {
       busy = false;
       searchButton.disabled = false;
@@ -390,23 +392,45 @@
     input.focus();
   });
 
-  input.addEventListener("paste", event => {
-    if (!quizMode) return;
-    const pastedText = event.clipboardData && event.clipboardData.getData("text");
+  // Capture paste at document level, before the browser inserts text into the input.
+  // The full question is kept only in memory and never rendered inside the visible field.
+  document.addEventListener("paste", event => {
+    if (!quizMode || busy) return;
+    if (event.target !== input && document.activeElement !== input) return;
+
+    const clipboard = event.clipboardData;
+    const pastedText = clipboard
+      ? (clipboard.getData("text/plain") || clipboard.getData("text"))
+      : "";
+
     if (typeof pastedText !== "string" || !pastedText.trim()) return;
 
     event.preventDefault();
-    quizText = pastedText.trim();
+    const cleanText = pastedText.trim();
+
+    if (cleanText.length > 5000) {
+      quizText = "";
+      pasted = false;
+      input.value = "";
+      pasteTail.textContent = "!!!";
+      input.placeholder = "Wklejona treść jest za długa (limit 5000 znaków)";
+      setStatus("Treść pytania przekracza limit 5000 znaków. Skróć ją i wklej ponownie.", "error");
+      return;
+    }
+
+    quizText = cleanText;
     pasted = true;
     input.value = "";
-    pasteTail.textContent = tail3(quizText);
-    setStatus("Treść pytania przyjęta. Końcówka: „" + tail3(quizText) + "”. Naciśnij Enter.", "success");
+    const tail = tail3(quizText);
+    pasteTail.textContent = tail;
+    input.placeholder = "Treść przyjęta i ukryta · końcówka: " + tail;
+    setStatus("Pytanie przyjęte. Treść pozostaje ukryta; końcówka: „" + tail + "”. Naciśnij Enter.", "success");
   });
 
   input.addEventListener("input", () => {
     if (quizMode && input.value) {
       input.value = "";
-      setStatus("W trybie pytania użyj Ctrl+V po kliknięciu niebieskiego przycisku PST.", "error");
+      setStatus("Tryb quizu przyjmuje wyłącznie tekst wklejony przez Ctrl+V po aktywowaniu PST.", "error");
     }
   });
 
