@@ -51,7 +51,7 @@
             <label class="sr-only" for="queryInput">Polecenie lub pytanie</label>
             <div class="search-row">
               <input id="queryInput" name="query" type="text" placeholder="np. find . -type f -name '*.txt'" maxlength="5000" spellcheck="false" required>
-              <button id="pasteButton" class="paste-button" type="button" title="Włącz tryb wklejania pytania, następnie użyj Ctrl+V" aria-label="Włącz tryb wklejania pytania">
+              <button id="pasteButton" class="paste-button" type="button" title="Włącz tryb wklejania pytania, następnie użyj Ctrl+V" aria-label="Włącz tryb wklejania pytania" aria-pressed="false">
                 <span class="paste-glyph">PST</span>
                 <span id="pasteTail" class="paste-tail">···</span>
               </button>
@@ -68,27 +68,20 @@
         </div>
       </section>
 
+      <section id="loadingState" class="loading-state" role="status" aria-live="polite" hidden>
+        <span class="retro-spinner" aria-hidden="true"></span>
+        <span class="loading-copy">Ładowanie archiwum...</span>
+        <span class="loading-subcopy">nawiązywanie połączenia / odczyt indeksu</span>
+      </section>
+
       <section id="resultsSection" class="results-section" aria-live="polite" hidden>
         <div class="thread-toolbar">
           <div><span class="thread-label">THREAD</span> <span id="threadTitle" class="thread-title">Shell reference</span></div>
-          <div class="thread-tools">Views: <b>1</b> &nbsp;|&nbsp; Replies: <b>1</b></div>
+          <div class="thread-tools">Archive entries: <b>10</b> &nbsp;|&nbsp; Main note: <b>03</b></div>
         </div>
-        <article class="post original-post">
-          <div class="post-user">
-            <div class="avatar bot-avatar">LF</div>
-            <div class="username">LinuxFrnds<span class="user-rank">REFERENCE SERVICE</span></div>
-            <div class="user-details">Status: automated<br>Member since: 2004<br>Posts: system</div>
-          </div>
-          <div class="post-content">
-            <div class="post-headline">
-              <div><b id="resultHeading">Automatyczna notatka referencyjna</b><span class="post-subtitle">Generated shell reference · zweryfikuj kontekst i wersję systemu</span></div>
-              <span class="auto-label">REFERENCE NOTE</span>
-            </div>
-            <div id="answerContent" class="answer-content"></div>
-            <div class="post-signature">-- LinuxFrnds reference service / Bash &amp; Unix notes</div>
-            <div class="post-footer"><span>Posted: <span id="postDate">just now</span></span><span>IP: not logged by this demo</span></div>
-          </div>
-        </article>
+        <p class="thread-instruction">Wybierz nagłówek, aby rozwinąć wpis i komentarze.</p>
+        <div id="resultPosts" class="thread-post-list"></div>
+        <div class="thread-footnote">LinuxFrnds Reference Service · notatka referencyjna generowana automatycznie. Polecenia nie są uruchamiane na Twoim urządzeniu.</div>
       </section>
 
       <section id="topics" class="panel quick-panel">
