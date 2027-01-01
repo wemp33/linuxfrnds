@@ -116,13 +116,13 @@
     if(!text){setStatus("Wpisz polecenie lub wklej pytanie.","error");input.focus();return;}
     const mode=quizMode?"quiz":"command";
     if(mode==="quiz"&&!pasted){setStatus("Nie wykryłem wklejenia. Użyj Ctrl+V w polu tekstowym.","error");input.focus();return;}
-    if(!apiUrl||apiUrl.includes("YOUR-WORKER-URL")){setStatus("Silnik AI nie jest jeszcze podłączony. Interfejs forum działa, ale backend API wymaga konfiguracji.","error");return;}
+    if(!apiUrl||apiUrl.includes("YOUR-WORKER-URL")){setStatus("Connection lost — reference service temporarily unavailable. Please try again later.","error");return;}
     busy=true;searchButton.disabled=true;searchButton.setAttribute("aria-busy","true");
-    setStatus("Łączenie z serwerem referencyjnym…");
+    setStatus("Connecting to board…");
     try{
       const response=await fetch(apiUrl+"/api/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:mode,text:text})});
       let payload;
-      try{payload=await response.json();}catch(e){throw new Error("Serwer zwrócił nieprawidłowy JSON.");}
+      try{payload=await response.json();}catch(e){throw new Error("Board returned an unreadable response.");}
       if(!response.ok)throw new Error(payload&&payload.error?payload.error:"Błąd serwera ("+response.status+").");
       const data=validate(payload,mode);
       if(mode==="command")renderCommand(data);else renderQuiz(data);
@@ -131,7 +131,7 @@
       setStatus("Odpowiedź otrzymana. Sprawdź założenia systemowe i ostrzeżenia.","success");
       results.scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){
-      setStatus("Nie udało się uzyskać odpowiedzi: "+(error instanceof Error?error.message:"nieznany błąd połączenia"),"error");
+      setStatus("Connection lost. Please try again.","error");
     }finally{
       busy=false;searchButton.disabled=false;searchButton.removeAttribute("aria-busy");
     }
