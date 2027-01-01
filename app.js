@@ -105,12 +105,19 @@
     "W razie rozbieżności sprawdź dokładne brzmienie pytania i definicje używane na zajęciach."
   ];
 
-  const PRE_COMMENT_INTROS = [
-    "Wątek zebrano w archiwum referencyjnym. Poniższe wpisy porządkują kontekst, terminologię i informacje uzupełniające związane z bieżącym zagadnieniem.",
-    "Ten wpis stanowi część indeksu notatek systemowych. Materiał podzielono na krótkie sekcje, aby ułatwić przegląd informacji i późniejsze odszukanie szczegółów.",
-    "Archiwum grupuje zagadnienia według obszaru systemu, składni i typowych zastosowań. Zakres poszczególnych sekcji może zależeć od dystrybucji i wersji narzędzi.",
-    "Poniższy zapis został dodany do działu notatek technicznych. Warto zwrócić uwagę na kontekst wykonania, ponieważ niektóre zachowania zależą od konfiguracji środowiska.",
-    "Indeks zawiera materiał pomocniczy dotyczący powłoki i narzędzi systemowych. Poszczególne sekcje pełnią funkcję archiwalnych odsyłaczy i uzupełnień."
+  const PRE_COMMENT_ARCHIVE_TEXT = [
+    "W archiwach systemowych opisy poleceń porządkuje się zwykle według obszaru zastosowania, rodzaju operacji oraz narzędzia, które odpowiada za wykonanie danej czynności. Taki podział ułatwia późniejsze odnalezienie informacji, zwłaszcza gdy podobne zadania można rozwiązać na kilka sposobów. Warto odróżniać samą składnię od zachowania programu w konkretnym środowisku.",
+    "Powłoka jest warstwą pośredniczącą pomiędzy użytkownikiem a uruchamianymi programami. Odpowiada za interpretację składni, rozwijanie wyrażeń, przygotowanie argumentów, przekierowanie strumieni oraz sterowanie kolejnością wykonywania poleceń. Dopiero po tych etapach odpowiednie argumenty trafiają do programu zewnętrznego, o ile dana konstrukcja nie jest obsługiwana bezpośrednio przez samą powłokę.",
+    "W dokumentacji technicznej istotne jest rozróżnienie pomiędzy zachowaniem gwarantowanym przez składnię, zachowaniem konkretnej implementacji oraz skutkiem zależnym od stanu systemu. Ta sama komenda może zwrócić różne wyniki w zależności od katalogu roboczego, zawartości plików, uprawnień użytkownika, zmiennych środowiskowych i zainstalowanej wersji narzędzia.",
+    "Wiersz polecenia może zawierać więcej niż jedną operację. Średniki, operatory warunkowe, potoki, nawiasy i przekierowania wpływają na to, kiedy poszczególne elementy zostaną uruchomione i gdzie trafią dane. Przy analizie złożonych konstrukcji warto czytać wejście od lewej do prawej, uwzględniając priorytet operatorów i kolejność przetwarzania przez powłokę.",
+    "Wiele programów systemowych korzysta ze standardowych strumieni wejścia, wyjścia i błędów. Potok przekazuje dane pomiędzy procesami, natomiast przekierowanie może skierować wynik do pliku, dopisać go do istniejącej zawartości albo zmienić źródło danych wejściowych. Szczegóły mają znaczenie szczególnie wtedy, gdy polecenie modyfikuje pliki lub łączy kilka narzędzi.",
+    "Uprawnienia są częścią kontekstu wykonania, a nie tylko dodatkiem do składni. Odczyt, zapis, wejście do katalogu i uruchamianie plików zależą od praw dostępu, właściciela, grupy oraz ewentualnych mechanizmów dodatkowych. Uruchomienie programu z podwyższonymi uprawnieniami może zmienić zakres skutków polecenia, dlatego należy odróżniać to, co polecenie próbuje zrobić, od tego, na co pozwoli system.",
+    "Warianty narzędzi nie zawsze są identyczne. GNU/Linux, systemy BSD i macOS mogą udostępniać podobne polecenia o odmiennych opcjach lub detalach zachowania. Strony podręcznika man, dokumentacja projektu i pomoc wbudowana w program pozwalają sprawdzić, czy konkretna flaga jest obsługiwana przez daną implementację.",
+    "Przy analizie wyników należy oddzielać rezultat możliwy do wywnioskowania z samej składni od informacji, których nie da się ustalić bez dostępu do plików lub bieżącego stanu maszyny. Nazwa pliku nie ujawnia jego zawartości, a ścieżka nie gwarantuje istnienia celu. Dobra notatka techniczna powinna jawnie wskazywać takie granice.",
+    "Niektóre operacje są wyłącznie odczytowe, inne zmieniają stan systemu. W szczególności zapis, usuwanie, zmiana uprawnień, uruchamianie usług, wysyłanie sygnałów do procesów i operacje rekurencyjne mogą mieć skutki wykraczające poza pojedynczy terminal. Przed ich wykonaniem warto sprawdzić zakres argumentów i wskazane ścieżki.",
+    "Indeks archiwalny grupuje również pojęcia, które często pojawiają się w opisach systemowych: katalog bieżący, ścieżka bezwzględna, deskryptor pliku, kod zakończenia, proces potomny, zmienna środowiskowa i ekspansja wzorca. Znajomość tych terminów pomaga czytać dokumentację i rozumieć komunikaty zwracane przez programy.",
+    "Przydatnym nawykiem jest sprawdzanie lokalnej dokumentacji konkretnego narzędzia. Polecenia pomocnicze, takie jak man, --help lub apropos, mogą dostarczyć informacji właściwych dla wersji zainstalowanej na danym komputerze. Dokumentacja online bywa nowsza lub opisuje inną implementację, dlatego nie zawsze jest bezpośrednio zamienna.",
+    "Notatki w archiwum mają charakter informacyjny i nie zastępują testu w kontrolowanym środowisku. Przed uruchomieniem nieznanej konstrukcji można rozbić ją na mniejsze części, sprawdzić argumenty i ocenić operacje zapisu. Szczególną uwagę warto zwracać na cudzysłowy, symbole wieloznaczne, przekierowania i ścieżki zawierające spacje."
   ];
   const MAIN_POST_PREVIEWS = [
     "Zbiorczy wpis referencyjny · kontekst, działanie i notatki uzupełniające",
@@ -236,12 +243,23 @@
     const mainTitle = pick(MAIN_POST_TITLES);
     const mainPost = makeArchivePost(3, mainTitle, "", true);
 
-    appendParagraph(mainPost.body, pick(PRE_COMMENT_INTROS), "main-post-intro");
-    appendParagraph(
-      mainPost.body,
-      "Sekcje archiwum mogą zawierać odnośniki do pojęć, konwencji zapisu i typowych zachowań narzędzi. Wpisy pomocnicze nie zastępują dokumentacji konkretnego systemu.",
-      "main-post-intro secondary"
-    );
+    const preface = node("section", "pre-comment-archive");
+    preface.appendChild(node("div", "pre-comment-archive-heading", pick([
+      "NOTATKI WPROWADZAJĄCE / ARCHIWUM SYSTEMOWE",
+      "INDEKS DZIAŁU / UWAGI TECHNICZNE",
+      "ZBIÓR INFORMACJI / KONTEKST ARCHIWALNY"
+    ])));
+    const prefaceCopy = node("div", "pre-comment-archive-copy");
+    shuffle(PRE_COMMENT_ARCHIVE_TEXT).slice(0, 8).forEach(text => {
+      appendParagraph(prefaceCopy, text);
+    });
+    preface.appendChild(prefaceCopy);
+    preface.appendChild(node(
+      "div",
+      "pre-comment-archive-footer",
+      "ARCHIVE INDEX · SYSTEM NOTES · REFERENCE MATERIAL"
+    ));
+    mainPost.body.appendChild(preface);
 
     const replies = node("div", "reference-replies");
 
@@ -256,15 +274,20 @@
         commandBlock.appendChild(node("code", "", queryText || "(brak treści polecenia)"));
         body.appendChild(commandBlock);
 
-        appendHeading(body, "W skrócie");
+        appendHeading(body, "W skrócie — rezultat tej konkretnej komendy");
         appendParagraph(body, data.summary || "Nie otrzymano krótkiego podsumowania polecenia.");
 
-        appendHeading(body, "Co dokładnie się wydarzy");
+        appendHeading(body, "Dokładny przebieg wykonania tej komendy");
         appendParagraph(body, data.explanation || "Brak szczegółowego opisu działania. Sprawdź założenia i składnię polecenia.");
 
         if (Array.isArray(data.steps) && data.steps.length) {
-          appendHeading(body, "Przebieg krok po kroku");
+          appendHeading(body, "Etapy wykonania i znaczenie poszczególnych elementów");
           appendStringList(body, data.steps);
+        }
+
+        if (Array.isArray(data.warnings) && data.warnings.length) {
+          appendHeading(body, "Skutki uboczne i ograniczenia tej komendy");
+          appendStringList(body, data.warnings);
         }
       }));
 
