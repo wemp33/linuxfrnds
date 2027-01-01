@@ -110,10 +110,22 @@ function extractOutputText(responseJson) {
   return pieces.join("\n");
 }
 
-function corsHeaders(origin, siteOrigin) {
-  const valid = !origin || origin === siteOrigin;
+const ALLOWED_SITE_ORIGIN = "https://wemp33.github.io";
+
+function normalizeOrigin(value) {
+  if (!value) return "";
+  try {
+    return new URL(value).origin;
+  } catch {
+    return "";
+  }
+}
+
+function corsHeaders(origin) {
+  const requestOrigin = normalizeOrigin(origin);
+  const allowed = !origin || requestOrigin === ALLOWED_SITE_ORIGIN;
   return {
-    "Access-Control-Allow-Origin": valid ? siteOrigin : "null",
+    "Access-Control-Allow-Origin": allowed ? ALLOWED_SITE_ORIGIN : "null",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -125,11 +137,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const siteOrigin = env.SITE_ORIGIN || "https://wemp33.github.io";
-    const headers = corsHeaders(origin, siteOrigin);
+    const normalizedOrigin = normalizeOrigin(origin);
+    const headers = corsHeaders(origin);
 
-    if (origin && origin !== siteOrigin) {
-      return json({ error: "Connection lost. Please try again." }, 403, headers);
+    // Keep the production origin fixed to the public GitHub Pages site.
+    // This avoids stale Cloudflare variables overriding the allowed browser origin.
+    if (origin && normalizedOrigin !== ALLOWED_SITE_ORIGIN) {
+      return json({ error: "Origin not allowed." }, 403, headers);
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers });
     if (url.pathname === "/" && request.method === "GET") {
