@@ -12,7 +12,11 @@ Retro-styled static shell reference board. GitHub Pages hosts the frontend; a sm
 
 ## GitHub Pages
 
-In **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/(root)`, then save. Expected URL: https://wemp33.github.io/linuxfrnds/ .
+Open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` deploys the root directory on each push to `main`.
+
+The first attempt to enable Pages was blocked because the connected GitHub integration cannot create the Pages site through the repository settings API. The repository code and deploy workflow are already present; the owner must select **GitHub Actions** once in the Pages settings. After that, a push to `main` starts the deployment.
+
+Expected URL: https://wemp33.github.io/linuxfrnds/
 
 ## AI API setup
 
@@ -28,9 +32,9 @@ The Worker uses the Responses API and strict JSON output with model `gpt-6.3-ast
 
 ## Security and cost
 
-The API endpoint is public. CORS is not authentication and does not stop direct HTTP clients. Set an OpenAI project spending limit or alert and configure Cloudflare rate limiting before sharing widely. Inputs are limited to 5,000 characters; outputs are limited to 1,200 tokens.
+The Worker applies a simple rate limit of 10 requests per IP address per minute. CORS is not authentication and does not stop direct HTTP clients. Set an OpenAI project spending limit or alert before sharing widely. Inputs are limited to 5,000 characters; outputs are limited to 1,200 tokens.
 
 ## Structure
 
 - `index.html`, `styles.css`, `app.js`, `config.js`: static frontend.
-- `worker/index.js`, `worker/wrangler.toml`: stateless API proxy.
+- `worker/index.js`, `worker/wrangler.toml`, `worker/package.json`: stateless API proxy.
