@@ -149,3 +149,53 @@
   .archive-preview{-webkit-line-clamp:2;font-size:9px}
   .archive-tag{font-size:7px;padding:2px 4px}
 }
+
+
+/* Long-form archive material displayed before the four comments */
+.pre-comment-archive{
+  margin:2px 0 15px;
+  padding:0;
+  background:#f7f8fa;
+  border:1px solid #d5dde5;
+  box-shadow:inset 0 1px 0 #fff;
+}
+.pre-comment-archive-heading{
+  padding:7px 10px;
+  color:#536d86;
+  background:linear-gradient(#f1f4f7,#e6ebf0);
+  border-bottom:1px solid #cbd5df;
+  font-size:9px;
+  font-weight:bold;
+  letter-spacing:.75px;
+}
+.pre-comment-archive-copy{
+  padding:10px 12px 5px;
+  color:#586879;
+  font-size:10.5px;
+  line-height:1.65;
+}
+.pre-comment-archive-copy p{
+  margin:0 0 10px;
+  padding:0 0 9px;
+  border-bottom:1px dotted #d4dce4;
+}
+.pre-comment-archive-copy p:last-child{
+  padding-bottom:2px;
+  border-bottom:0;
+}
+.pre-comment-archive-footer{
+  padding:5px 10px;
+  color:#9aa5b0;
+  background:#f0f2f4;
+  border-top:1px solid #e0e5ea;
+  font:8px Consolas,"Courier New",monospace;
+  letter-spacing:.65px;
+}
+.reply-command-code{margin-bottom:12px}
+.reply-body .reply-command-code code{font-size:12px;line-height:1.55}
+.reply-body .reply-section-heading{font-size:9px;letter-spacing:.6px}
+.reply-body>p{margin-top:5px;margin-bottom:9px}
+@media(max-width:600px){
+  .pre-comment-archive-copy{padding:9px 9px 3px;font-size:10px;line-height:1.6}
+  .pre-comment-archive-copy p{margin-bottom:8px;padding-bottom:7px}
+}
