@@ -269,11 +269,12 @@
       }));
 
       replies.appendChild(makeReply(3, pick(COMMAND_DETAIL_LABELS), body => {
-        appendParagraph(body, data.explanation);
-        if (Array.isArray(data.steps) && data.steps.length) {
-          appendHeading(body, "Kolejne elementy");
-          appendStringList(body, data.steps);
-        }
+        const archiveNotes = shuffle(ARCHIVE_NOTES).slice(0, 2);
+        archiveNotes.forEach(note => appendParagraph(body, note.text));
+        appendParagraph(
+          body,
+          "Szczegóły działania właściwego polecenia zebrano w komentarzu poprzedzającym tę sekcję."
+        );
       }));
 
       replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
