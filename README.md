@@ -1,40 +1,32 @@
 # LinuxFrnds
 
-Retro-styled static shell reference board. GitHub Pages hosts the frontend; a small stateless Cloudflare Worker securely proxies OpenAI API requests so the API key is never exposed in public browser code.
+LinuxFrnds is a retro-styled, automated Bash and Unix command reference. **It is not a discussion forum and does not have user accounts, human contributors, or a forum database.**
+
+GitHub Pages hosts the static frontend. A Cloudflare Worker forwards submitted text to the OpenAI Responses API and returns an automated explanation. Commands are never executed on the visitor's device.
 
 ## Features
 
-- Bash/Unix command explanations in Polish, including examples, steps and side-effect warnings.
-- Multiple-choice question mode: click the blue PST square, paste using Ctrl+V, check the last three characters, then press Enter. Multiple answers may be correct.
-- Clicking the LinuxFrnds logo resets the page and clears the current result.
-- Strict JSON Schema responses with validation and user-friendly error handling.
-- No command execution, user accounts, forum database, message storage or history.
+- Automated Bash/Unix command explanations in Polish, including ordered execution details, examples, assumptions and side-effect warnings.
+- Multiple-choice question mode: activate PST, paste using Ctrl+V, and submit. The model can identify multiple correct answers.
+- Retro archive-style presentation with expandable reference notes. These are interface sections, not posts from real people.
+- No login, password collection, software downloads or local command execution.
 
-## GitHub Pages
+## Data and privacy
 
-Open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` deploys the root directory on each push to `main`.
+- Text entered or pasted into the search field is transmitted to the Cloudflare Worker and then to the OpenAI API to generate an explanation.
+- Do not submit passwords, API keys, personal information, confidential material or other sensitive data.
+- LinuxFrnds does not provide user accounts or an in-app conversation history.
+- Processing and retention by external infrastructure providers are governed by their applicable terms and privacy controls.
 
-The first attempt to enable Pages was blocked because the connected GitHub integration cannot create the Pages site through the repository settings API. The repository code and deploy workflow are already present; the owner must select **GitHub Actions** once in the Pages settings. After that, a push to `main` starts the deployment.
+## Deployment
 
-Expected URL: https://wemp33.github.io/linuxfrnds/
-
-## AI API setup
-
-The frontend is static. Cloudflare Worker is only a stateless API proxy; it does not create a real forum. A server-side proxy is required to keep the OpenAI API key out of the public repository and browser.
-
-1. Install Node.js and Wrangler: `npm install -g wrangler`.
-2. Run `wrangler login`.
-3. In `worker/`, run `wrangler secret put OPENAI_API_KEY` and paste your OpenAI API key into the terminal prompt.
-4. Run `wrangler deploy`.
-5. Set the resulting `workers.dev` URL in `config.js` as `window.LINUXFRNDS_API_URL` and commit the change.
-
-The Worker uses the Responses API and strict JSON output with model `gpt-6.3-astra`. It reads `OPENAI_MODEL` and `SITE_ORIGIN` from `worker/wrangler.toml`.
-
-## Security and cost
-
-The Worker applies a simple rate limit of 10 requests per IP address per minute. CORS is not authentication and does not stop direct HTTP clients. Set an OpenAI project spending limit or alert before sharing widely. Inputs are limited to 5,000 characters; outputs are limited to 1,200 tokens.
+- Frontend: GitHub Pages, deployed by `.github/workflows/pages.yml`.
+- API: Cloudflare Worker configured by `wrangler.toml` in the repository root, with the Worker entry point at `worker/index.js`.
+- The OpenAI API key must be configured as a Worker Secret named `OPENAI_API_KEY`; it must never be placed in frontend files or committed to GitHub.
+- The frontend Worker URL is configured in `config.js`.
 
 ## Structure
 
 - `index.html`, `styles.css`, `app.js`, `config.js`: static frontend.
 - `worker/index.js`, `worker/wrangler.toml`, `worker/package.json`: stateless API proxy.
+- `wrangler.toml`: root Wrangler configuration for Cloudflare Builds.
