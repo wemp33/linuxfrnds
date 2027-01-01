@@ -273,7 +273,7 @@
 
       replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
         if (uniqueCorrect.length) {
-          const multiplicityMarker = "·".repeat(uniqueCorrect.length);
+          const multiplicityMarker = "·".repeat(Math.max(0, uniqueCorrect.length - 1));
           const firstLabel = uniqueCorrect[0].match(/[A-Za-zĄĆĘŁŃÓŚŹŻ]/);
           const firstLetter = firstLabel ? firstLabel[0].toUpperCase() : "";
           const hiddenOpeningWords = {
