@@ -251,49 +251,59 @@
       }));
     } else {
       const correct = Array.isArray(data.correct_options) ? data.correct_options : [];
-      const correctText = correct.length ? correct.join(", ") : "brak jednoznacznie potwierdzonego zestawu";
+      const uniqueCorrect = [...new Set(correct
+        .filter(value => typeof value === "string" && value.trim())
+        .map(value => value.trim()))];
 
       replies.appendChild(makeReply(1, pick(["Kontekst pytania", "Uwagi wprowadzające", "Punkt wyjścia"]), body => {
         appendParagraph(body, pick(QUIZ_CONTEXTS));
       }));
 
+      // Keep the explicit answer key out of the visible explanation.
       replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
-        appendParagraph(body, "Poprawne odpowiedzi: " + correctText + ".");
-        appendParagraph(body, data.explanation);
+        appendParagraph(body, data.summary || "Zestawienie dotyczy treści wklejonego pytania i jego założeń.");
+        appendParagraph(body, "Rozstrzygnięcie zależy od dokładnego brzmienia polecenia, przyjętych definicji i warunków podanych w zadaniu.");
       }));
 
       replies.appendChild(makeReply(3, pick(QUIZ_DETAIL_LABELS), body => {
         const reviews = Array.isArray(data.option_reviews) ? data.option_reviews : [];
         if (!reviews.length) {
-          appendParagraph(body, "Nie udało się odczytać wariantów odpowiedzi w sposób pozwalający na ich ocenę.");
+          appendParagraph(body, "Nie udało się odczytać wariantów odpowiedzi w sposób pozwalający na ich omówienie.");
           return;
         }
-        const list = node("div", "quiz-review-list");
+        const list = node("div", "quiz-review-list quiz-review-concealed");
         reviews.forEach(item => {
-          const row = node("div", "quiz-review-row");
+          const row = node("div", "quiz-review-row quiz-review-concealed-row");
           row.appendChild(node("span", "quiz-letter", item.letter || "?"));
-          const verdict = item.verdict || "unclear";
-          const verdictText = verdict === "correct" ? "POPRAWNA" :
-            verdict === "incorrect" ? "NIEPOPRAWNA" : "NIEJASNE";
-          row.appendChild(node("span", "quiz-verdict " + verdict, verdictText));
-          row.appendChild(node("span", "quiz-reason", item.reason || "Brak uzasadnienia."));
+          // Show the reasoning, not a visible correct/incorrect verdict.
+          row.appendChild(node("span", "quiz-reason", item.reason || "Brak dodatkowego komentarza do tego wariantu."));
           list.appendChild(row);
         });
         body.appendChild(list);
       }));
 
       replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
-        const uniqueCorrect = [...new Set(correct
-          .filter(value => typeof value === "string" && value.trim())
-          .map(value => value.trim()))];
         if (uniqueCorrect.length) {
           const multiplicityMarker = "·".repeat(uniqueCorrect.length);
-          const answerLabel = uniqueCorrect.length > 1
-            ? "poprawne warianty: " + uniqueCorrect.join(", ")
-            : "poprawny wariant: " + uniqueCorrect[0];
-          appendParagraph(body, multiplicityMarker + " " + answerLabel + ".");
+          const firstLabel = uniqueCorrect[0].match(/[A-Za-zĄĆĘŁŃÓŚŹŻ]/);
+          const firstLetter = firstLabel ? firstLabel[0].toUpperCase() : "";
+          const hiddenOpeningWords = {
+            A: "ArchLinux", B: "Bash", C: "Cron", D: "Debian",
+            E: "Emacs", F: "Fedora", G: "GNU", H: "Homebrew",
+            I: "Init", J: "Journalctl", K: "Kernel", L: "Linux",
+            M: "Manjaro", N: "Nano", O: "OpenSSH", P: "POSIX",
+            Q: "QEMU", R: "Root", S: "Shell", T: "Terminal",
+            U: "Ubuntu", V: "Vim", W: "Wayland", X: "Xorg",
+            Y: "YAML", Z: "Zsh"
+          };
+          const openingWord = hiddenOpeningWords[firstLetter] || "System";
+          appendParagraph(
+            body,
+            multiplicityMarker + " " + openingWord +
+              ": szczegóły interpretacji zależą od założeń zadania i środowiska."
+          );
         } else {
-          appendParagraph(body, "Nie potwierdzono jednoznacznej odpowiedzi. Sprawdź kompletność treści zadania.");
+          appendParagraph(body, "Nie udało się potwierdzić jednoznacznego zestawu odpowiedzi. Sprawdź kompletność treści zadania.");
         }
         appendWarnings(body, data.warnings);
         appendParagraph(body, data.confidence_note, "reply-confidence");
