@@ -135,16 +135,18 @@ function corsHeaders(origin) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const normalizedOrigin = normalizeOrigin(origin);
     const headers = corsHeaders(origin);
 
-    // Keep the production origin fixed to the public GitHub Pages site.
-    // This avoids stale Cloudflare variables overriding the allowed browser origin.
-    if (origin && normalizedOrigin !== ALLOWED_SITE_ORIGIN) {
-      return json({ error: "Origin not allowed." }, 403, headers);
-    }
+    try {
+      const url = new URL(request.url);
+
+      // Keep the production origin fixed to the public GitHub Pages site.
+      // This avoids stale Cloudflare variables overriding the allowed browser origin.
+      if (origin && normalizedOrigin !== ALLOWED_SITE_ORIGIN) {
+        return json({ error: "Origin not allowed." }, 403, headers);
+      }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers });
     if (url.pathname === "/" && request.method === "GET") {
       return json({ service: "LinuxFrnds Reference Service", status: "online" }, 200, headers);
@@ -158,9 +160,14 @@ export default {
 
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     if (env.RATE_LIMITER) {
-      const rate = await env.RATE_LIMITER.limit({ key: clientIp });
-      if (!rate.success) {
-        return json({ error: "Board temporarily busy. Please try again in a moment." }, 429, headers);
+      try {
+        const rate = await env.RATE_LIMITER.limit({ key: clientIp });
+        if (!rate.success) {
+          return json({ error: "Board temporarily busy. Please try again in a moment." }, 429, headers);
+        }
+      } catch (error) {
+        // If the optional rate-limit service is unavailable, keep the API response alive.
+        console.error("Rate limiter error:", error);
       }
     }
 
@@ -237,6 +244,15 @@ export default {
         !Array.isArray(result.correct_options) || !Array.isArray(result.option_reviews)) {
       return json({ error: "Connection lost. Please try again." }, 502, headers);
     }
-    return json(result, 200, headers);
+      return json(result, 200, headers);
+    } catch (error) {
+      // Always preserve CORS headers for unexpected runtime failures.
+      console.error("Unhandled Worker error:", error);
+      return json(
+        { error: "The reference service encountered an internal error." },
+        500,
+        headers
+      );
+    }
   }
 };
