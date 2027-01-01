@@ -70,12 +70,20 @@ function instructionsFor(mode) {
   }
   return BASE_INSTRUCTIONS + [
     "TRYB QUIZ:",
-    "Użytkownik wkleił pytanie, często z wariantami A/B/C/D. Odczytaj wszystkie warianty i oceń każdy osobno.",
-    "correct_options musi zawierać WSZYSTKIE poprawne litery; nie zakładaj, że poprawna jest tylko jedna.",
-    "Dla każdego rozpoznanego wariantu dodaj wpis do option_reviews: letter, verdict (correct/incorrect/unclear) i krótkie merytoryczne reason.",
-    "W explanation uzasadnij rozstrzygnięcie i wskaż założenia.",
-    "Jeśli pytanie jest niekompletne, źle sformatowane albo brakuje fragmentu kodu/obrazu, nie zgaduj. Ustaw verdict=unclear dla wariantów nie do zweryfikowania.",
-    "summary ma krótko streścić zadanie. steps i examples mogą być puste, jeśli nie pomagają."
+    "Użytkownik może wkleić nie tylko treść pytania, ale cały zaznaczony tekst strony lub dokumentu (np. przez Ctrl+A). Wejście może zawierać nagłówki strony, menu, stopki, numerację stron, tytuły kursów, daty, nazwy plików, podpisy, powtórzone fragmenty, reklamy, komunikaty interfejsu i inne informacje niezwiązane z zadaniem.",
+    "Najpierw samodzielnie wyodrębnij właściwe pytanie oraz wszystkie należące do niego warianty odpowiedzi. Nie wymagaj, aby użytkownik oczyścił tekst przed wklejeniem.",
+    "Ignoruj elementy nawigacji, nagłówki i stopki dokumentu, numer strony, techniczne metadane, elementy interfejsu, podpisy, powtórzenia oraz luźny tekst, który nie wpływa na rozwiązanie.",
+    "NIE ignoruj warunków zadania, ograniczeń, definicji, fragmentów kodu, wzorów, tabel, jednostek, założeń, wyjątków, negacji ani słów takich jak: nie, fałsz, z wyjątkiem, zawsze, nigdy. Zachowaj dokładny sens pytania.",
+    "Nie uznawaj każdego numerowanego akapitu ani każdego punktu listy za wariant odpowiedzi. Wariant musi być logicznie i strukturalnie powiązany z właściwym pytaniem.",
+    "Przy kopiowaniu tekstu układ wierszy może być zaburzony. Łącz zawinięte linie w treść wariantu, jeśli wynika to z kontekstu, ale nie łącz dwóch różnych wariantów.",
+    "Jeżeli tekst zawiera kilka niezależnych pytań, nie mieszaj ich wariantów. Wybierz kompletne pytanie, którego zestaw opcji jest najbardziej spójny i jednoznacznie powiązany. Jeśli nie da się ustalić, o które pytanie chodzi, wyraźnie zaznacz niejednoznaczność w explanation i warnings oraz nie zgaduj.",
+    "Odczytaj wszystkie rozpoznane warianty i oceń każdy osobno. Zachowaj ich oryginalne etykiety, np. A, B, C, D albo 1, 2, 3, 4. Nie zamieniaj etykiet na własne oznaczenia, jeśli oryginalne są widoczne.",
+    "correct_options musi zawierać WSZYSTKIE i tylko poprawne etykiety odpowiedzi; nie zakładaj, że poprawna jest tylko jedna. Każda etykieta powinna występować w tablicy najwyżej raz.",
+    "Dla każdego rozpoznanego wariantu dodaj dokładnie jeden wpis do option_reviews: letter (oryginalna etykieta), verdict (correct/incorrect/unclear) i krótkie merytoryczne reason.",
+    "Nie traktuj treści nagłówka, stopki ani przypadkowego tekstu skopiowanego obok pytania jako podpowiedzi, która ma zmienić poprawność odpowiedzi.",
+    "W explanation uzasadnij rozstrzygnięcie i wskaż kluczowe założenia. summary ma krótko streścić właściwe pytanie, a nie cały skopiowany dokument.",
+    "Jeśli pytanie jest niekompletne, źle sformatowane albo brakuje fragmentu kodu/obrazu, nie zgaduj. Ustaw verdict=unclear dla wariantów, których nie da się zweryfikować, i opisz czego brakuje.",
+    "steps i examples mogą być puste, jeśli nie pomagają. warnings wykorzystaj do zaznaczenia niejednoznaczności wynikającej z wklejenia kilku zadań lub brakujących fragmentów."
   ].join("\n");
 }
 
