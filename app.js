@@ -55,6 +55,40 @@
     }
   ];
 
+  const MAIN_POST_TITLES = [
+    "Notatka główna wątku",
+    "Uzupełnienie techniczne",
+    "Rejestr odpowiedzi",
+    "Wpis referencyjny"
+  ];
+  const COMMAND_CONTEXTS = [
+    "Interpretację polecenia należy odnosić do używanej powłoki, katalogu roboczego i uprawnień. Poniższe objaśnienie opisuje typowe zachowanie; komenda nie jest wykonywana przez tę stronę.",
+    "Przed interpretacją wyniku warto ustalić środowisko: powłokę, katalog roboczy oraz poziom uprawnień. Ta notatka opisuje działanie polecenia, nie uruchamia go.",
+    "Zachowanie poleceń powłoki zależy czasem od systemu i konfiguracji. W opisie przyjęto typowe środowisko GNU/Linux, o ile treść nie wskazuje inaczej.",
+    "Poniższy wpis rozdziela ogólną składnię od skutków zależnych od bieżącego katalogu i uprawnień użytkownika."
+  ];
+  const QUIZ_CONTEXTS = [
+    "W pytaniach wielokrotnego wyboru każdą opcję należy oceniać oddzielnie. Możliwy jest więcej niż jeden poprawny wariant; niepełne dane wymagają zaznaczenia niepewności.",
+    "Ocena wariantów wymaga rozpatrzenia każdego z nich osobno. Zestaw odpowiedzi może zawierać kilka poprawnych pozycji.",
+    "W tym typie zadania nie należy zakładać pojedynczej odpowiedzi. Każdy wariant otrzymuje osobną ocenę wraz z uzasadnieniem.",
+    "Najpierw należy ustalić założenia pytania, a następnie sprawdzić wszystkie podane warianty, również pod kątem niejednoznaczności."
+  ];
+  const COMMAND_DETAIL_LABELS = ["Szczegóły działania", "Analiza techniczna", "Rozwinięcie polecenia", "Kolejność operacji"];
+  const QUIZ_DETAIL_LABELS = ["Analiza wariantów", "Ocena odpowiedzi", "Weryfikacja opcji", "Przegląd wariantów"];
+  const CLOSING_LABELS = ["Uwagi i dodatki", "Informacje końcowe", "Przykłady i uwagi", "Dodatkowe ustalenia"];
+  const COMMAND_CLOSERS = [
+    "Przed uruchomieniem sprawdź argumenty i katalog, na którym polecenie będzie pracować.",
+    "W praktyce zweryfikuj ścieżki i uprawnienia przed wykonaniem polecenia.",
+    "Dokładny rezultat może zależeć od wersji programu oraz zawartości katalogu.",
+    "To objaśnienie jest statyczną notatką; rzeczywisty wynik zależy od środowiska uruchomieniowego."
+  ];
+  const QUIZ_CLOSERS = [
+    "Przy odpowiedziach zależnych od wersji lub założeń należy porównać treść z materiałem źródłowym.",
+    "W przypadku niepełnej treści zadania wynik należy traktować jako warunkowy.",
+    "Uzasadnienie poszczególnych wariantów znajduje się w poprzednim komentarzu.",
+    "W razie rozbieżności sprawdź dokładne brzmienie pytania i definicje używane na zajęciach."
+  ];
+
   let quizMode = false;
   let quizText = "";
   let pasted = false;
@@ -119,6 +153,10 @@
     appendStringList(parent, warnings);
   }
 
+  function pick(items) {
+    return items[Math.floor(Math.random() * items.length)];
+  }
+
   function shuffle(items) {
     const result = items.slice();
     for (let i = result.length - 1; i > 0; i--) {
@@ -160,22 +198,20 @@
     const entries = [];
     notes.slice(0, 2).forEach(note => entries.push(note));
 
-    const mainPost = makeArchivePost(3, "Notatka główna wątku", "", true);
+    const mainTitle = pick(MAIN_POST_TITLES);
+    const mainPost = makeArchivePost(3, mainTitle, "", true);
     const replies = node("div", "reference-replies");
 
     if (mode === "command") {
-      replies.appendChild(makeReply(1, "Kontekst", body => {
-        appendParagraph(
-          body,
-          "Interpretację polecenia należy odnosić do używanej powłoki, katalogu roboczego i uprawnień. Poniższe objaśnienie opisuje typowe zachowanie; komenda nie jest wykonywana przez tę stronę."
-        );
+      replies.appendChild(makeReply(1, pick(["Kontekst", "Uwagi wprowadzające", "Punkt wyjścia"]), body => {
+        appendParagraph(body, pick(COMMAND_CONTEXTS));
       }));
 
       replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
         appendParagraph(body, data.summary || "Nie otrzymano krótkiego podsumowania polecenia.");
       }));
 
-      replies.appendChild(makeReply(3, "Szczegóły działania", body => {
+      replies.appendChild(makeReply(3, pick(COMMAND_DETAIL_LABELS), body => {
         appendParagraph(body, data.explanation);
         if (Array.isArray(data.steps) && data.steps.length) {
           appendHeading(body, "Kolejne elementy");
@@ -183,7 +219,7 @@
         }
       }));
 
-      replies.appendChild(makeReply(4, "Przykłady i uwagi", body => {
+      replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
         if (Array.isArray(data.examples) && data.examples.length) {
           appendHeading(body, "Przykłady");
           data.examples.forEach(example => {
@@ -195,16 +231,14 @@
         }
         appendWarnings(body, data.warnings);
         appendParagraph(body, data.confidence_note, "reply-confidence");
+        appendParagraph(body, pick(COMMAND_CLOSERS));
       }));
     } else {
       const correct = Array.isArray(data.correct_options) ? data.correct_options : [];
       const correctText = correct.length ? correct.join(", ") : "brak jednoznacznie potwierdzonego zestawu";
 
-      replies.appendChild(makeReply(1, "Kontekst pytania", body => {
-        appendParagraph(
-          body,
-          "W pytaniach wielokrotnego wyboru każdą opcję należy oceniać oddzielnie. Możliwy jest więcej niż jeden poprawny wariant; niepełne dane wymagają zaznaczenia niepewności."
-        );
+      replies.appendChild(makeReply(1, pick(["Kontekst pytania", "Uwagi wprowadzające", "Punkt wyjścia"]), body => {
+        appendParagraph(body, pick(QUIZ_CONTEXTS));
       }));
 
       replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
@@ -212,7 +246,7 @@
         appendParagraph(body, data.explanation);
       }));
 
-      replies.appendChild(makeReply(3, "Analiza wariantów", body => {
+      replies.appendChild(makeReply(3, pick(QUIZ_DETAIL_LABELS), body => {
         const reviews = Array.isArray(data.option_reviews) ? data.option_reviews : [];
         if (!reviews.length) {
           appendParagraph(body, "Nie udało się odczytać wariantów odpowiedzi w sposób pozwalający na ich ocenę.");
@@ -232,7 +266,7 @@
         body.appendChild(list);
       }));
 
-      replies.appendChild(makeReply(4, "Weryfikacja końcowa", body => {
+      replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
         if (correct.length) {
           appendParagraph(body, correct[0] + (correct.length > 1 ? " — poprawne warianty: " + correct.join(", ") + "." : " — poprawny wariant: " + correct[0] + "."));
         } else {
@@ -240,11 +274,12 @@
         }
         appendWarnings(body, data.warnings);
         appendParagraph(body, data.confidence_note, "reply-confidence");
+        appendParagraph(body, pick(QUIZ_CLOSERS));
       }));
     }
 
     mainPost.body.appendChild(replies);
-    entries.push({ main: true, title: "Notatka główna wątku", node: mainPost.details });
+    entries.push({ main: true, title: mainTitle, node: mainPost.details });
 
     notes.slice(2).forEach(note => entries.push(note));
 
