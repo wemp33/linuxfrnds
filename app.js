@@ -259,27 +259,16 @@
         appendParagraph(body, pick(QUIZ_CONTEXTS));
       }));
 
-      // Keep the explicit answer key out of the visible explanation.
+      // The visible comments are archival context. The answer key is not printed.
       replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
-        appendParagraph(body, data.summary || "Zestawienie dotyczy treści wklejonego pytania i jego założeń.");
-        appendParagraph(body, "Rozstrzygnięcie zależy od dokładnego brzmienia polecenia, przyjętych definicji i warunków podanych w zadaniu.");
+        const note = pick(ARCHIVE_NOTES);
+        appendParagraph(body, note.text);
+        appendParagraph(body, "Warto porównywać oznaczenia, nazwy i warunki z dokumentacją właściwą dla używanego systemu.");
       }));
 
       replies.appendChild(makeReply(3, pick(QUIZ_DETAIL_LABELS), body => {
-        const reviews = Array.isArray(data.option_reviews) ? data.option_reviews : [];
-        if (!reviews.length) {
-          appendParagraph(body, "Nie udało się odczytać wariantów odpowiedzi w sposób pozwalający na ich omówienie.");
-          return;
-        }
-        const list = node("div", "quiz-review-list quiz-review-concealed");
-        reviews.forEach(item => {
-          const row = node("div", "quiz-review-row quiz-review-concealed-row");
-          row.appendChild(node("span", "quiz-letter", item.letter || "?"));
-          // Show the reasoning, not a visible correct/incorrect verdict.
-          row.appendChild(node("span", "quiz-reason", item.reason || "Brak dodatkowego komentarza do tego wariantu."));
-          list.appendChild(row);
-        });
-        body.appendChild(list);
+        const fillerNotes = shuffle(ARCHIVE_NOTES).slice(0, 2);
+        fillerNotes.forEach(note => appendParagraph(body, note.text));
       }));
 
       replies.appendChild(makeReply(4, pick(CLOSING_LABELS), body => {
@@ -300,13 +289,11 @@
           appendParagraph(
             body,
             multiplicityMarker + " " + openingWord +
-              ": szczegóły interpretacji zależą od założeń zadania i środowiska."
+              ": wpis archiwalny dotyczący narzędzi, składni i środowiska systemowego."
           );
         } else {
-          appendParagraph(body, "Nie udało się potwierdzić jednoznacznego zestawu odpowiedzi. Sprawdź kompletność treści zadania.");
+          appendParagraph(body, "Wpis pozostaje niejednoznaczny; potrzebna jest pełna treść zadania.");
         }
-        appendWarnings(body, data.warnings);
-        appendParagraph(body, data.confidence_note, "reply-confidence");
         appendParagraph(body, pick(QUIZ_CLOSERS));
       }));
     }
