@@ -1,175 +1,404 @@
 (() => {
   "use strict";
-  const form=document.getElementById("lookupForm");
-  const input=document.getElementById("queryInput");
-  const pasteButton=document.getElementById("pasteButton");
-  const pasteTail=document.getElementById("pasteTail");
-  const searchButton=document.getElementById("searchButton");
-  const modeHint=document.getElementById("modeHint");
-  const status=document.getElementById("statusMessage");
-  const results=document.getElementById("resultsSection");
-  const threadTitle=document.getElementById("threadTitle");
-  const resultHeading=document.getElementById("resultHeading");
-  const answer=document.getElementById("answerContent");
-  const postDate=document.getElementById("postDate");
-  const brand=document.getElementById("brandReset");
-  let quizMode=false;
-  let pasted=false;
-  let busy=false;
-  const apiUrl=String(window.LINUXFRNDS_API_URL||"").replace(/\/$/,"");
 
-  function setStatus(message,kind){
-    status.textContent=message;
-    status.className="status-message"+(kind==="error"?" error":kind==="success"?" success":"");
-    status.hidden=!message;
+  const form = document.getElementById("lookupForm");
+  const input = document.getElementById("queryInput");
+  const pasteButton = document.getElementById("pasteButton");
+  const pasteTail = document.getElementById("pasteTail");
+  const searchButton = document.getElementById("searchButton");
+  const modeHint = document.getElementById("modeHint");
+  const status = document.getElementById("statusMessage");
+  const loadingState = document.getElementById("loadingState");
+  const results = document.getElementById("resultsSection");
+  const threadTitle = document.getElementById("threadTitle");
+  const resultPosts = document.getElementById("resultPosts");
+  const brand = document.getElementById("brandReset");
+
+  const COMMAND_PLACEHOLDER = "np. find . -type f -name '*.txt'";
+  const QUIZ_PLACEHOLDER = "Treść pytania pozostaje ukryta po wklejeniu";
+  const ARCHIVE_NOTES = [
+    {
+      title: "Ścieżki względne i bezwzględne",
+      text: "Ścieżka względna jest interpretowana względem bieżącego katalogu roboczego. Ścieżka bezwzględna zaczyna się od katalogu głównego systemu plików."
+    },
+    {
+      title: "Powłoka a program zewnętrzny",
+      text: "Część poleceń jest wbudowana w powłokę, a część uruchamia osobny program. Rozróżnienie ma znaczenie dla składni, opcji i dostępności."
+    },
+    {
+      title: "Wersje narzędzi i systemu",
+      text: "Opcje i szczegóły działania mogą różnić się między GNU/Linux, BSD i macOS. W razie wątpliwości sprawdź lokalną stronę podręcznika."
+    },
+    {
+      title: "Uprawnienia i właściciel pliku",
+      text: "Dostęp do plików zależy od praw użytkownika, grupy, bitów uprawnień i ewentualnych mechanizmów dodatkowych, takich jak ACL."
+    },
+    {
+      title: "Standardowe strumienie",
+      text: "Typowe programy korzystają ze standardowego wejścia, wyjścia i strumienia błędów. Przekierowania mogą zmieniać miejsce zapisu tych danych."
+    },
+    {
+      title: "Cytowanie i rozwinięcia",
+      text: "Bash wykonuje rozwinięcia zmiennych, wzorców i podstawień przed przekazaniem argumentów programowi. Cudzysłowy wpływają na ten proces."
+    },
+    {
+      title: "Katalog roboczy procesu",
+      text: "Proces dziedziczy katalog roboczy z chwili uruchomienia. Zmiana katalogu w jednym terminalu nie zmienia katalogu w innych, niezależnych procesach."
+    },
+    {
+      title: "Dokumentacja lokalna",
+      text: "Polecenie man nazwa otwiera lokalną stronę podręcznika, o ile odpowiedni pakiet dokumentacji jest zainstalowany."
+    },
+    {
+      title: "Bezpieczne testowanie",
+      text: "Przed uruchomieniem polecenia, które modyfikuje pliki, sprawdź jego argumenty i zakres działania. Szczególną ostrożność zachowaj przy sudo i rekurencji."
+    }
+  ];
+
+  let quizMode = false;
+  let quizText = "";
+  let pasted = false;
+  let busy = false;
+  const apiUrl = String(window.LINUXFRNDS_API_URL || "").replace(/\/$/, "");
+
+  function setStatus(message, kind) {
+    status.textContent = message;
+    status.className = "status-message" +
+      (kind === "error" ? " error" : kind === "success" ? " success" : "");
+    status.hidden = !message;
   }
-  function setMode(enabled){
-    quizMode=enabled;
-    pasteButton.classList.toggle("armed",enabled);
-    pasteButton.setAttribute("aria-pressed",String(enabled));
-    modeHint.innerHTML=enabled?'<b>TRYB: PYTANIE WIELOKROTNEGO WYBORU</b> — wklej treść i naciśnij Enter':'TRYB: <b>POLECENIE BASH</b> — wyjaśnienie działania komendy';
-    if(!enabled){pasted=false;pasteTail.textContent="···";}
+
+  function setMode(enabled) {
+    quizMode = enabled;
+    quizText = "";
+    pasted = false;
+    input.value = "";
+    input.placeholder = enabled ? QUIZ_PLACEHOLDER : COMMAND_PLACEHOLDER;
+    pasteButton.classList.toggle("armed", enabled);
+    pasteButton.setAttribute("aria-pressed", String(enabled));
+    pasteTail.textContent = "···";
+    modeHint.innerHTML = enabled
+      ? "<b>TRYB: PYTANIE WIELOKROTNEGO WYBORU</b> — wklej treść przez Ctrl+V; zawartość pola pozostanie ukryta"
+      : "TRYB: <b>POLECENIE BASH</b> — wyjaśnienie działania komendy";
   }
-  function tail3(value){return Array.from(String(value||"").trimEnd()).slice(-3).join("")||"···";}
-  function node(tag,className,text){
-    const item=document.createElement(tag);
-    if(className)item.className=className;
-    if(text!==undefined&&text!==null)item.textContent=String(text);
+
+  function tail3(value) {
+    return Array.from(String(value || "").trimEnd()).slice(-3).join("") || "···";
+  }
+
+  function node(tag, className, text) {
+    const item = document.createElement(tag);
+    if (className) item.className = className;
+    if (text !== undefined && text !== null) item.textContent = String(text);
     return item;
   }
-  function paragraph(parent,text){if(text)parent.appendChild(node("p","",text));}
-  function heading(parent,text){parent.appendChild(node("h3","",text));}
-  function warnings(list,parent){
-    if(!Array.isArray(list)||!list.length)return;
-    heading(parent,"Uwagi i potencjalne pułapki");
-    const box=node("div","warning-list");
-    const ul=node("ul");
-    list.forEach(item=>ul.appendChild(node("li","",item)));
-    box.appendChild(ul);
-    parent.appendChild(box);
+
+  function appendParagraph(parent, text, className) {
+    if (typeof text !== "string" || !text.trim()) return;
+    parent.appendChild(node("p", className || "", text));
   }
-  function renderCommand(data){
-    threadTitle.textContent=data.title||"Shell reference";
-    resultHeading.textContent="Automatyczne wyjaśnienie polecenia";
-    answer.replaceChildren();
-    const summary=node("div","correct-answer");
-    summary.appendChild(node("b","","W skrócie:"));
-    summary.appendChild(document.createTextNode(data.summary||"Brak krótkiego podsumowania."));
-    answer.appendChild(summary);
-    if(data.explanation){heading(answer,"Co się stanie po uruchomieniu");paragraph(answer,data.explanation);}
-    if(Array.isArray(data.steps)&&data.steps.length){
-      heading(answer,"Szczegóły działania");
-      const ul=node("ul");
-      data.steps.forEach(item=>ul.appendChild(node("li","",item)));
-      answer.appendChild(ul);
-    }
-    if(Array.isArray(data.examples)&&data.examples.length){
-      heading(answer,"Przykłady");
-      data.examples.forEach(example=>{
-        const block=node("div","code-example");
-        block.appendChild(node("code","",example.command||""));
-        if(example.comment)block.appendChild(node("p","",example.comment));
-        answer.appendChild(block);
-      });
-    }
-    warnings(data.warnings,answer);
-    if(data.confidence_note)answer.appendChild(node("div","answer-meta",data.confidence_note));
+
+  function appendHeading(parent, text) {
+    parent.appendChild(node("h4", "reply-section-heading", text));
   }
-  function renderQuiz(data){
-    threadTitle.textContent=data.title||"Question review";
-    resultHeading.textContent="Automatyczna analiza pytania";
-    answer.replaceChildren();
-    const correct=Array.isArray(data.correct_options)?data.correct_options:[];
-    const summary=node("div","correct-answer");
-    summary.appendChild(node("b","","Poprawne odpowiedzi:"));
-    summary.appendChild(document.createTextNode(correct.length?correct.join(", "):"nie udało się potwierdzić jednoznacznej odpowiedzi"));
-    answer.appendChild(summary);
-    if(data.explanation){heading(answer,"Uzasadnienie");paragraph(answer,data.explanation);}
-    const reviews=Array.isArray(data.option_reviews)?data.option_reviews:[];
-    if(reviews.length){
-      heading(answer,"Analiza poszczególnych wariantów");
-      const list=node("div","option-list");
-      reviews.forEach(item=>{
-        const row=node("div","option-row");
-        row.appendChild(node("span","option-letter",item.letter||"?"));
-        const verdict=item.verdict||"unclear";
-        const label=verdict==="correct"?"POPRAWNA":verdict==="incorrect"?"NIEPOPRAWNA":"NIEJASNE";
-        row.appendChild(node("span","option-verdict "+verdict,label));
-        row.appendChild(node("span","",item.reason||"Brak uzasadnienia."));
-        list.appendChild(row);
-      });
-      answer.appendChild(list);
-    }
-    warnings(data.warnings,answer);
-    if(data.confidence_note)answer.appendChild(node("div","answer-meta",data.confidence_note));
+
+  function appendStringList(parent, items) {
+    if (!Array.isArray(items) || !items.length) return;
+    const list = node("ul", "reply-list-items");
+    items.forEach(item => {
+      if (typeof item === "string" && item.trim()) {
+        list.appendChild(node("li", "", item));
+      }
+    });
+    if (list.childElementCount) parent.appendChild(list);
   }
-  function validate(data,mode){
-    if(!data||typeof data!=="object"||data.mode!==mode)throw new Error("Serwer zwrócił odpowiedź w nieprawidłowym formacie.");
-    if(!Array.isArray(data.warnings)||!Array.isArray(data.correct_options)||!Array.isArray(data.option_reviews))throw new Error("Odpowiedź nie spełnia wymaganego formatu danych.");
-    if(mode==="command"&&typeof data.summary!=="string")throw new Error("Brak podsumowania polecenia.");
+
+  function appendWarnings(parent, warnings) {
+    if (!Array.isArray(warnings) || !warnings.length) return;
+    appendHeading(parent, "Uwagi praktyczne");
+    appendStringList(parent, warnings);
+  }
+
+  function shuffle(items) {
+    const result = items.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function makeArchivePost(index, title, text, main) {
+    const details = node("details", "archive-post" + (main ? " main-reference-post" : ""));
+    const summary = document.createElement("summary");
+    summary.appendChild(node("span", "archive-index", String(index).padStart(2, "0")));
+    summary.appendChild(node("span", "archive-title", title));
+    summary.appendChild(node("span", "archive-tag", main ? "REFERENCE NOTE" : "ARCHIVE NOTE"));
+    details.appendChild(summary);
+
+    const body = node("div", "archive-post-body");
+    if (text) appendParagraph(body, text);
+    details.appendChild(body);
+    return { details, body };
+  }
+
+  function makeReply(number, label, renderBody) {
+    const reply = node("article", "reference-reply");
+    const header = node("div", "reply-meta");
+    header.appendChild(node("span", "reply-number", "COMMENT " + String(number).padStart(2, "0")));
+    header.appendChild(node("span", "reply-label", label));
+    reply.appendChild(header);
+
+    const body = node("div", "reply-body");
+    renderBody(body);
+    reply.appendChild(body);
+    return reply;
+  }
+
+  function appendArchivePosts(data, mode) {
+    const notes = shuffle(ARCHIVE_NOTES);
+    const entries = [];
+    notes.slice(0, 2).forEach(note => entries.push(note));
+
+    const mainPost = makeArchivePost(3, "Notatka główna wątku", "", true);
+    const replies = node("div", "reference-replies");
+
+    if (mode === "command") {
+      replies.appendChild(makeReply(1, "Kontekst", body => {
+        appendParagraph(
+          body,
+          "Interpretację polecenia należy odnosić do używanej powłoki, katalogu roboczego i uprawnień. Poniższe objaśnienie opisuje typowe zachowanie; komenda nie jest wykonywana przez tę stronę."
+        );
+      }));
+
+      replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
+        appendParagraph(body, data.summary || "Nie otrzymano krótkiego podsumowania polecenia.");
+      }));
+
+      replies.appendChild(makeReply(3, "Szczegóły działania", body => {
+        appendParagraph(body, data.explanation);
+        if (Array.isArray(data.steps) && data.steps.length) {
+          appendHeading(body, "Kolejne elementy");
+          appendStringList(body, data.steps);
+        }
+      }));
+
+      replies.appendChild(makeReply(4, "Przykłady i uwagi", body => {
+        if (Array.isArray(data.examples) && data.examples.length) {
+          appendHeading(body, "Przykłady");
+          data.examples.forEach(example => {
+            const item = node("div", "reply-example");
+            item.appendChild(node("code", "", example.command || ""));
+            appendParagraph(item, example.comment || "");
+            body.appendChild(item);
+          });
+        }
+        appendWarnings(body, data.warnings);
+        appendParagraph(body, data.confidence_note, "reply-confidence");
+      }));
+    } else {
+      const correct = Array.isArray(data.correct_options) ? data.correct_options : [];
+      const correctText = correct.length ? correct.join(", ") : "brak jednoznacznie potwierdzonego zestawu";
+
+      replies.appendChild(makeReply(1, "Kontekst pytania", body => {
+        appendParagraph(
+          body,
+          "W pytaniach wielokrotnego wyboru każdą opcję należy oceniać oddzielnie. Możliwy jest więcej niż jeden poprawny wariant; niepełne dane wymagają zaznaczenia niepewności."
+        );
+      }));
+
+      replies.appendChild(makeReply(2, "Notatka referencyjna", body => {
+        appendParagraph(body, "Poprawne odpowiedzi: " + correctText + ".");
+        appendParagraph(body, data.explanation);
+      }));
+
+      replies.appendChild(makeReply(3, "Analiza wariantów", body => {
+        const reviews = Array.isArray(data.option_reviews) ? data.option_reviews : [];
+        if (!reviews.length) {
+          appendParagraph(body, "Nie udało się odczytać wariantów odpowiedzi w sposób pozwalający na ich ocenę.");
+          return;
+        }
+        const list = node("div", "quiz-review-list");
+        reviews.forEach(item => {
+          const row = node("div", "quiz-review-row");
+          row.appendChild(node("span", "quiz-letter", item.letter || "?"));
+          const verdict = item.verdict || "unclear";
+          const verdictText = verdict === "correct" ? "POPRAWNA" :
+            verdict === "incorrect" ? "NIEPOPRAWNA" : "NIEJASNE";
+          row.appendChild(node("span", "quiz-verdict " + verdict, verdictText));
+          row.appendChild(node("span", "quiz-reason", item.reason || "Brak uzasadnienia."));
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }));
+
+      replies.appendChild(makeReply(4, "Weryfikacja końcowa", body => {
+        if (correct.length) {
+          appendParagraph(body, correct[0] + (correct.length > 1 ? " — poprawne warianty: " + correct.join(", ") + "." : " — poprawny wariant: " + correct[0] + "."));
+        } else {
+          appendParagraph(body, "Nie potwierdzono jednoznacznej odpowiedzi. Sprawdź kompletność treści zadania.");
+        }
+        appendWarnings(body, data.warnings);
+        appendParagraph(body, data.confidence_note, "reply-confidence");
+      }));
+    }
+
+    mainPost.body.appendChild(replies);
+    entries.push({ main: true, title: "Notatka główna wątku", node: mainPost.details });
+
+    notes.slice(2).forEach(note => entries.push(note));
+
+    resultPosts.replaceChildren();
+    entries.forEach((entry, index) => {
+      if (entry.main) {
+        resultPosts.appendChild(entry.node);
+      } else {
+        const post = makeArchivePost(index + 1, entry.title, entry.text, false);
+        resultPosts.appendChild(post.details);
+      }
+    });
+  }
+
+  function renderResult(data, mode) {
+    threadTitle.textContent = data.title || (mode === "quiz" ? "Question review" : "Shell reference");
+    appendArchivePosts(data, mode);
+    results.hidden = false;
+  }
+
+  function validate(data, mode) {
+    if (!data || typeof data !== "object" || data.mode !== mode) {
+      throw new Error("Serwer zwrócił odpowiedź w nieprawidłowym formacie.");
+    }
+    if (!Array.isArray(data.warnings) ||
+        !Array.isArray(data.correct_options) ||
+        !Array.isArray(data.option_reviews)) {
+      throw new Error("Odpowiedź nie spełnia wymaganego formatu danych.");
+    }
+    if (typeof data.title !== "string" || typeof data.summary !== "string") {
+      throw new Error("Brak wymaganych pól odpowiedzi.");
+    }
     return data;
   }
-  async function submit(event){
+
+  async function submit(event) {
     event.preventDefault();
-    if(busy)return;
-    const text=input.value.trim();
-    if(!text){setStatus("Wpisz polecenie lub wklej pytanie.","error");input.focus();return;}
-    const mode=quizMode?"quiz":"command";
-    if(mode==="quiz"&&!pasted){setStatus("Nie wykryłem wklejenia. Użyj Ctrl+V w polu tekstowym.","error");input.focus();return;}
-    if(!apiUrl||apiUrl.includes("YOUR-WORKER-URL")){setStatus("Connection lost — reference service temporarily unavailable. Please try again later.","error");return;}
-    busy=true;searchButton.disabled=true;searchButton.setAttribute("aria-busy","true");
-    setStatus("Connecting to board…");
-    try{
-      const response=await fetch(apiUrl+"/api/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:mode,text:text})});
+    if (busy) return;
+
+    const mode = quizMode ? "quiz" : "command";
+    const text = (mode === "quiz" ? quizText : input.value).trim();
+
+    if (!text) {
+      setStatus(
+        mode === "quiz" ? "Najpierw wklej treść pytania skrótem Ctrl+V." : "Wpisz polecenie do analizy.",
+        "error"
+      );
+      input.focus();
+      return;
+    }
+
+    if (!apiUrl || apiUrl.includes("YOUR-WORKER-URL")) {
+      setStatus("Usługa referencyjna jest chwilowo niedostępna.", "error");
+      return;
+    }
+
+    busy = true;
+    searchButton.disabled = true;
+    searchButton.setAttribute("aria-busy", "true");
+    results.hidden = true;
+    resultPosts.replaceChildren();
+    loadingState.hidden = false;
+    setStatus("");
+
+    try {
+      const response = await fetch(apiUrl + "/api/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, text })
+      });
+
       let payload;
-      try{payload=await response.json();}catch(e){throw new Error("Board returned an unreadable response.");}
-      if(!response.ok)throw new Error(payload&&payload.error?payload.error:"Błąd serwera ("+response.status+").");
-      const data=validate(payload,mode);
-      if(mode==="command")renderCommand(data);else renderQuiz(data);
-      postDate.textContent=new Intl.DateTimeFormat("pl-PL",{dateStyle:"medium",timeStyle:"short"}).format(new Date());
-      results.hidden=false;
-      setStatus("Odpowiedź otrzymana. Sprawdź założenia systemowe i ostrzeżenia.","success");
-      results.scrollIntoView({behavior:"smooth",block:"start"});
-    }catch(error){
-      setStatus("Connection lost. Please try again.","error");
-    }finally{
-      busy=false;searchButton.disabled=false;searchButton.removeAttribute("aria-busy");
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw new Error("Nieczytelna odpowiedź serwera.");
+      }
+
+      if (!response.ok) {
+        const message = payload && payload.error
+          ? payload.error
+          : "Błąd serwera (" + response.status + ").";
+        throw new Error(message);
+      }
+
+      const data = validate(payload, mode);
+      renderResult(data, mode);
+      loadingState.hidden = true;
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      loadingState.hidden = true;
+      setStatus("Nie udało się pobrać notatki. Spróbuj ponownie.", "error");
+    } finally {
+      busy = false;
+      searchButton.disabled = false;
+      searchButton.removeAttribute("aria-busy");
     }
   }
-  pasteButton.addEventListener("click",()=>{
-    if(busy)return;
+
+  pasteButton.addEventListener("click", () => {
+    if (busy) return;
     setMode(!quizMode);
-    setStatus(quizMode?"Tryb pytania aktywny — wklej treść skrótem Ctrl+V, a następnie naciśnij Enter.":"Tryb polecenia Basha aktywny.");
+    setStatus(
+      quizMode
+        ? "Tryb pytania aktywny — wklej treść przez Ctrl+V. Tekst nie będzie widoczny w polu."
+        : "Tryb polecenia Basha aktywny."
+    );
     input.focus();
   });
-  input.addEventListener("paste",event=>{
-    if(!quizMode)return;
-    const pastedText=event.clipboardData&&event.clipboardData.getData("text");
-    if(typeof pastedText!=="string"||!pastedText.trim())return;
+
+  input.addEventListener("paste", event => {
+    if (!quizMode) return;
+    const pastedText = event.clipboardData && event.clipboardData.getData("text");
+    if (typeof pastedText !== "string" || !pastedText.trim()) return;
+
     event.preventDefault();
-    const start=input.selectionStart===null?input.value.length:input.selectionStart;
-    const end=input.selectionEnd===null?input.value.length:input.selectionEnd;
-    input.setRangeText(pastedText,start,end,"end");
-    pasted=true;
-    pasteTail.textContent=tail3(pastedText);
-    setStatus("Wklejono pytanie. Końcówka: „"+tail3(pastedText)+"”. Naciśnij Enter, aby przeanalizować warianty.","success");
+    quizText = pastedText.trim();
+    pasted = true;
+    input.value = "";
+    pasteTail.textContent = tail3(quizText);
+    setStatus("Treść pytania przyjęta. Końcówka: „" + tail3(quizText) + "”. Naciśnij Enter.", "success");
   });
-  form.addEventListener("submit",submit);
-  document.querySelectorAll("[data-command]").forEach(button=>{
-    button.addEventListener("click",()=>{
-      input.value=button.getAttribute("data-command")||"";
+
+  input.addEventListener("input", () => {
+    if (quizMode && input.value) {
+      input.value = "";
+      setStatus("W trybie pytania użyj Ctrl+V po kliknięciu niebieskiego przycisku PST.", "error");
+    }
+  });
+
+  form.addEventListener("submit", submit);
+
+  document.querySelectorAll("[data-command]").forEach(button => {
+    button.addEventListener("click", () => {
       setMode(false);
+      input.value = button.getAttribute("data-command") || "";
       setStatus("Przykładowe polecenie dodane do wyszukiwarki.");
       input.focus();
     });
   });
-  brand.addEventListener("click",event=>{
+
+  brand.addEventListener("click", event => {
     event.preventDefault();
-    form.reset();setMode(false);pasteTail.textContent="···";
-    results.hidden=true;answer.replaceChildren();
-    threadTitle.textContent="Shell reference";
-    resultHeading.textContent="Automatyczna notatka referencyjna";
-    setStatus("");window.scrollTo({top:0,behavior:"smooth"});input.focus();
+    form.reset();
+    setMode(false);
+    pasteTail.textContent = "···";
+    results.hidden = true;
+    loadingState.hidden = true;
+    resultPosts.replaceChildren();
+    threadTitle.textContent = "Shell reference";
+    setStatus("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    input.focus();
   });
-  form.addEventListener("reset",()=>setMode(false));
+
+  form.addEventListener("reset", () => setMode(false));
 })();
