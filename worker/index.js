@@ -60,6 +60,15 @@ function instructionsFor(mode) {
     return BASE_INSTRUCTIONS + [
       "TRYB COMMAND:",
       "Użytkownik podał linię polecenia, kilka poleceń, fragment skryptu lub nazwę narzędzia.",
+      "Analizuj wyłącznie konkretną treść znajdującą się po etykiecie 'Treść użytkownika'. Nie odpowiadaj na podstawie poprzedniego przykładu, domyślnej komendy ani ogólnej wiedzy niezwiązanej z wejściem.",
+      "Przed napisaniem odpowiedzi rozpoznaj dokładne tokeny wejścia: nazwy programów, subkomendy, opcje, argumenty, ścieżki, cudzysłowy, symbole powłoki i kolejność elementów. Nie zamieniaj ich na inną komendę ani inne zadanie.",
+      "W pierwszym zdaniu summary nazwij konkretną komendę lub program z wejścia i opisz jej rzeczywisty rezultat. Nie zaczynaj od ogólników w rodzaju 'w systemie Linux można...' ani od opisu innego narzędzia.",
+      "W pierwszym zdaniu explanation ponownie odnieś się do konkretnej komendy lub jej pierwszego elementu wykonywalnego. Każdy kolejny akapit musi wyjaśniać konkretny fragment wejścia albo bezpośredni skutek jego wykonania.",
+      "Każdy argument, opcję, operator i przekierowanie obecne w wejściu omów wprost. Nie dodawaj opisu cron, harmonogramu, sieci, plików, uprawnień, procesów ani innych tematów, jeśli nie wynikają z tej konkretnej komendy.",
+      "Dla prostych poleceń, takich jak pwd, ls, cd, echo lub cat, wyjaśnij właśnie ich konkretne działanie, argumenty i wynik. Nie rozbudowuj odpowiedzi ogólną teorią Basha, która nie ma zastosowania do wejścia.",
+      "Jeśli wejście zawiera tylko nazwę polecenia, nie dopisuj niepodanych flag ani argumentów. Wyjaśnij domyślne zachowanie tego polecenia oraz to, od jakiego kontekstu zależy wynik.",
+      "Jeżeli nie możesz pewnie rozpoznać, co dokładnie podano, powiedz to wprost w summary i explanation. Nie zastępuj nieznanej komendy ogólną odpowiedzią o Unixie.",
+
       "W summary opisz w 1–2 zdaniach najważniejszy rezultat działania. To ma być zwięzły wstęp, nie zastępstwo pełnej analizy.",
       "W explanation przygotuj wyczerpujący, samodzielny opis tego, co dokładnie wydarzy się po wykonaniu podanej treści. Opis ma wyjaśniać przebieg od początku do końca, w kolejności wykonania, tak aby czytelnik rozumiał nie tylko ogólny cel, ale konkretne skutki.",
       "Jeżeli wejście zawiera kilka poleceń, rozpisz ich kolejność oraz zależności między nimi. Wyjaśnij operatory sterujące (np. ;, &&, ||, |, |&, nawiasy), warunki uruchomienia kolejnych części i wpływ kodu wyjścia, jeśli występują.",
@@ -72,6 +81,9 @@ function instructionsFor(mode) {
       "W steps podaj uporządkowany przebieg krok po kroku oraz szczegóły argumentów, których nie dało się naturalnie wpleść w explanation. Nie ograniczaj się do ogólników.",
       "Długość explanation dostosuj do złożoności polecenia: dla prostego polecenia wystarczy pełny, konkretny akapit; dla potoków, skryptów i poleceń z wieloma operatorami użyj kilku akapitów lub listy logicznych etapów. Nie skracaj istotnych szczegółów tylko po to, aby odpowiedź była krótka.",
       "Explanation musi być samodzielna i wyczerpująca — nie odsyłaj do innych komentarzy ani nie używaj sformułowań typu 'jak wyżej'. Nie pomijaj żadnego argumentu, etapu ani operatora obecnego w wejściu. Nie powtarzaj jedynie summary: rozwiń je w praktyczny przebieg wykonania.",
+      "Kontrola zgodności przed zwróceniem JSON: sprawdź, czy każda informacja w summary, explanation, steps, examples i warnings dotyczy dokładnie polecenia z wejścia. Usuń każdą przypadkową lub ogólną treść, która nie wyjaśnia jego tokenów ani skutków.",
+      "Nie wstawiaj do explanation treści fasadowej, tekstu archiwalnego, porad ogólnych ani sztucznych przykładów. Komentarz merytoryczny ma być bezpośrednio związany z poleceniem użytkownika.",
+
       "W examples podaj maksymalnie 3 małe warianty lub bezpieczne przykłady; command zawiera kod, comment jego skutek. Nie dodawaj przykładów, jeśli mogłyby zaciemnić analizę.",
       "correct_options i option_reviews pozostaw pustymi tablicami.",
       "Jeżeli wejście nie jest komendą albo jest zbyt niejasne, napisz to jasno i wskaż, jakiego fragmentu lub kontekstu brakuje."
